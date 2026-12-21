@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF1F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121820" media="(prefers-color-scheme: dark)">
+<title>小花</title>
+<style>
+:root{
+  --paper:#EEF1F5;--panel:#FFFFFF;--ink:#1D2733;--soft:#5B6878;--faint:#8D98A6;--line:#DCE2EA;
+  --petal:#E2709A;--petal-wash:#FBE7EF;--leaf:#3A9A78;--amber:#D9962F;--danger:#C8524E;
+  --num:ui-rounded,"SF Pro Rounded","PingFang SC",system-ui,sans-serif;
+  --r-lg:22px;--r-md:14px;--bezel:#2B3542;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#121820;--panel:#1A222D;--ink:#E6EBF1;--soft:#A3AEBB;--faint:#6F7B89;--line:#2A3441;
+  --petal:#EE86AB;--petal-wash:#3A2330;--leaf:#55B892;--amber:#E5A94A;--danger:#E07672;--bezel:#46546A;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:15px/1.55 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:0 auto;padding:28px 18px 0}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--petal);outline-offset:2px}
+
+/* Hero: the robot's own screen face */
+.hero{display:flex;gap:18px;align-items:center;margin-bottom:30px}
+.face{flex:none;width:92px;height:70px;border-radius:16px;background:#0E141B;position:relative;
+  box-shadow:inset 0 0 0 3px var(--bezel)}
+.eye{position:absolute;top:24px;width:14px;height:20px;border-radius:8px;background:#F2F5F8;transition:height .25s,top .25s}
+.eye.l{left:24px}.eye.r{right:24px}
+.mouth{position:absolute;left:50%;bottom:13px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:#F2F5F8;transition:height .2s,width .2s,margin .2s}
+.face[data-s=listen] .eye{height:24px;top:21px}
+.face[data-s=speak] .mouth{height:8px;width:12px;margin-left:-6px;border-radius:6px}
+.face[data-s=off] .eye{height:3px;top:33px}
+.face[data-s=idle] .eye{animation:blink 6s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.face .eye{animation:none!important}*{transition:none!important}}
+.hero h1{margin:0;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:.02em}
+.hero p{margin:6px 0 0;color:var(--soft)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--leaf);margin-right:6px;vertical-align:1px}
+.dot.off{background:var(--faint)}
+
+/* Sections: grouped rows, wake section gets the panel treatment */
+section{margin:0 0 26px}
+h2{font-size:13px;font-weight:600;color:var(--soft);margin:0 4px 8px}
+.group{background:var(--panel);border-radius:var(--r-md);overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;padding:13px 16px;min-height:52px}
+.row+.row{border-top:1px solid var(--line)}
+.row .t{flex:1;min-width:0}
+.row .t small{display:block;color:var(--faint);font-size:12.5px;line-height:1.4;margin-top:1px}
+.val{font-family:var(--num);font-variant-numeric:tabular-nums;color:var(--soft);min-width:3.2em;text-align:right}
+.stack{flex-direction:column;align-items:stretch;gap:8px}
+.stack .head{display:flex;justify-content:space-between;align-items:baseline}
+
+/* Wake: the one bold element */
+.wake{background:var(--panel);border-radius:var(--r-lg);padding:20px 18px 16px}
+.wake-on{padding:0 0 14px;min-height:0;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.wake-on b{font-weight:600}
+.wake.off .plot,.wake.off .sl,.wake.off .legend,.wake.off .lead{opacity:.45}
+.wake .lead{margin:0 0 14px;color:var(--soft);font-size:13.5px}
+.plot{position:relative;height:112px;margin:0 11px;border-bottom:1px solid var(--line)}
+.plot .tick{position:absolute;bottom:-20px;transform:translateX(-50%);font:12px var(--num);color:var(--faint)}
+.thr{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--petal);transition:left .08s}
+.thr.far{border-left-style:dashed;border-color:var(--amber)}
+.thr span{position:absolute;top:-2px;left:6px;font:600 12px var(--num);white-space:nowrap;color:var(--petal)}
+.thr.far span{color:var(--amber);top:15px}
+.pt{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;
+  border:2px solid var(--leaf);background:var(--leaf)}
+.pt.no{background:transparent;border-color:var(--faint)}
+.pt.would{border-color:var(--petal);background:var(--petal-wash)}
+.empty[hidden]{display:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--faint);font-size:13px;text-align:center;padding:0 20px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:30px 0 4px;font-size:12.5px;color:var(--soft)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid var(--leaf);background:var(--leaf)}
+.legend i.no{background:transparent;border-color:var(--faint)}
+.legend i.would{border-color:var(--petal);background:var(--petal-wash)}
+.sl{margin-top:14px}
+.sl .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.sl .head b{font-weight:600}
+.sl .head small{color:var(--faint);font-size:12.5px;display:block}
+.sl .head .val{font-size:20px;color:var(--ink)}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c,var(--petal)) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--c,var(--petal))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:2px solid var(--c,var(--petal));box-shadow:0 1px 3px rgba(20,30,45,.25)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--c,var(--petal))}
+
+.group input[type=range]{--c:var(--soft)}  /* Pink stays with the wake section. */
+.sw{position:relative;flex:none;width:50px;height:30px}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:15px;background:var(--line);transition:background .2s;pointer-events:none}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.sw input:checked+span{background:var(--leaf)}
+.sw input:checked+span::after{transform:translateX(20px)}
+.sw input:focus-visible+span{outline:2px solid var(--petal);outline-offset:2px}
+
+select{appearance:none;-webkit-appearance:none;background:var(--paper);border:0;border-radius:10px;padding:7px 12px;font-family:var(--num)}
+.hours{display:flex;align-items:center;gap:6px;color:var(--soft)}
+
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1px;background:var(--line)}
+.facts div{background:var(--panel);padding:12px 16px}
+.facts b{display:block;font:600 17px var(--num);font-variant-numeric:tabular-nums}
+.facts small{color:var(--faint);font-size:12.5px}
+
+.btn{border:0;border-radius:12px;padding:10px 16px;background:var(--paper);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--petal);color:#fff}
+.btn.danger{color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px}
+
+/* Unsaved changes */
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);transform:translateY(110%);transition:transform .25s}
+.bar.on{transform:none}
+.bar div{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.bar p{flex:1;margin:0;color:var(--soft)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);
+  background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:12px;font-size:14px;transition:transform .25s;z-index:9;max-width:90vw}
+.toast.on{transform:translate(-50%,0)}
+
+dialog{border:0;border-radius:var(--r-lg);padding:22px;background:var(--panel);color:var(--ink);width:min(360px,92vw)}
+dialog::backdrop{background:rgba(10,16,24,.45)}
+dialog h3{margin:0 0 6px;font-size:18px}
+dialog p{margin:0 0 14px;color:var(--soft);font-size:14px}
+.pin{width:100%;font:600 28px var(--num);letter-spacing:.3em;text-align:center;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--paper)}
+.pin:focus{border-color:var(--petal);outline:0}
+.err{color:var(--danger);font-size:13.5px;min-height:1.4em;margin:8px 0 0}
+dialog .actions{padding:10px 0 0;justify-content:flex-end}
+.link{background:none;border:0;padding:0;color:var(--petal);cursor:pointer;font-size:14px}
+footer{color:var(--faint);font-size:12.5px;text-align:center;margin:10px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="face" id="face" data-s="off" aria-hidden="true"><i class="eye l"></i><i class="eye r"></i><i class="mouth"></i></div>
+    <div>
+      <h1>小花</h1>
+      <p id="line"><span class="dot off"></span>正在连接…</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-wake">
+    <h2 id="h-wake">唤醒</h2>
+    <div class="wake">
+      <label class="row wake-on"><span class="t"><b>喊"你好小花"唤醒</b><small id="wake-note">关掉后喊它不会醒，点一下屏幕仍然可以开始对话</small></span><span class="sw"><input type="checkbox" id="wake_on"><span></span></span></label>
+      <p class="lead">每个点是一次听到的"你好小花"，越靠右越像。两条线是放行要达到的把握：面前有人时用实线，一段时间没看到人时用虚线。</p>
+      <div class="plot" id="plot"><div class="empty" id="empty">还没有记录。对小花说一声"你好小花"，这里就会出现一个点。</div></div>
+      <div class="legend"><span><i></i>已唤醒</span><span><i class="no"></i>被拦下</span><span><i class="would"></i>按新门槛会唤醒</span></div>
+      <div class="sl"><div class="head"><div><b>面前有人时</b><small>最近看到有人在动，或刚对话过</small></div><span class="val" id="v-wake_near"></span></div>
+        <input type="range" id="wake_near" step="1" aria-label="面前有人时的唤醒门槛"></div>
+      <div class="sl"><div class="head"><div><b>没看到人时</b><small>防止视频、别人聊天误唤醒</small></div><span class="val" id="v-wake_far"></span></div>
+        <input type="range" id="wake_far" step="1" style="--c:var(--amber)" aria-label="没看到人时的唤醒门槛"></div>
+      <div class="sl"><div class="head"><div><b>"有人"保持多久</b><small>看到人之后，这段时间内都按"面前有人"算</small></div><span class="val" id="v-wake_win"></span></div>
+        <input type="range" id="wake_win" step="1" style="--c:var(--soft)" aria-label="有人保持的分钟数"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-rem">
+    <h2 id="h-rem">提醒</h2>
+    <div class="group">
+      <label class="row"><span class="t">AI 等你授权</span><span class="sw"><input type="checkbox" id="rem_approve"><span></span></span></label>
+      <label class="row"><span class="t">任务完成或出错</span><span class="sw"><input type="checkbox" id="rem_done"><span></span></span></label>
+      <label class="row"><span class="t">额度快用完<small>剩余不到设定比例时提醒一次</small></span><span class="sw"><input type="checkbox" id="rem_quota"><span></span></span></label>
+      <div class="row stack"><div class="head"><span>额度提醒比例</span><span class="val" id="v-quota_low"></span></div><input type="range" id="quota_low" aria-label="额度提醒比例"></div>
+      <label class="row"><span class="t">久坐和喝水<small>间隔在 Mac 的转发程序里设置</small></span><span class="sw"><input type="checkbox" id="rem_care"><span></span></span></label>
+      <div class="row"><span class="t">静音时段<small id="quiet-note">这段时间只亮灯和横幅，不出声</small></span>
+        <span class="hours"><select id="quiet_from" aria-label="静音开始"></select>到<select id="quiet_to" aria-label="静音结束"></select></span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-body">
+    <h2 id="h-body">转头、声音和屏幕</h2>
+    <div class="group">
+      <label class="row"><span class="t">待机时四处张望</span><span class="sw"><input type="checkbox" id="scan_on"><span></span></span></label>
+      <div class="row stack"><div class="head"><span>张望间隔</span><span class="val" id="v-scan_sec"></span></div><input type="range" id="scan_sec" aria-label="张望间隔秒数"></div>
+      <label class="row"><span class="t">有人靠近时亮屏</span><span class="sw"><input type="checkbox" id="presence"><span></span></span></label>
+      <div class="row stack"><div class="head"><span>音量</span><span class="val" id="v-volume"></span></div><input type="range" id="volume" min="0" max="100" aria-label="音量"></div>
+      <div class="row stack"><div class="head"><span>屏幕亮度</span><span class="val" id="v-brightness"></span></div><input type="range" id="brightness" min="5" max="100" aria-label="屏幕亮度"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-save">
+    <h2 id="h-save">省电</h2>
+    <div class="group">
+      <label class="row"><span class="t">待机时 Wi-Fi 省电<small>关掉后这个页面和 Mac 转发反应更快，但更耗电</small></span><span class="sw"><input type="checkbox" id="wifi_ps"><span></span></span></label>
+      <div class="row"><span class="t">省电时段<small id="save-note"></small></span>
+        <span class="hours"><select id="save_from" aria-label="省电开始"></select>到<select id="save_to" aria-label="省电结束"></select></span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-st">
+    <h2 id="h-st">状态</h2>
+    <div class="group facts" id="facts"></div>
+  </section>
+
+  <section aria-labelledby="h-sys">
+    <h2 id="h-sys">系统</h2>
+    <div class="group"><div class="actions">
+      <button class="btn" id="b-pin">在小花屏幕上显示 PIN</button>
+      <button class="btn" id="b-reboot">重启小花</button>
+      <button class="btn danger" id="b-reset">恢复默认设置</button>
+    </div></div>
+    <footer id="foot"></footer>
+  </section>
+</main>
+
+<div class="bar" id="bar" role="region" aria-label="未保存的改动"><div>
+  <p id="bar-text"></p>
+  <button class="btn" id="b-undo">放弃</button>
+  <button class="btn primary" id="b-save">保存</button>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlg-form">
+    <h3 id="dlg-title">输入 PIN</h3>
+    <p id="dlg-text">修改设置需要小花的 6 位 PIN。</p>
+    <input class="pin" id="pin" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" aria-label="PIN">
+    <p class="err" id="dlg-err"></p>
+    <button type="button" class="link" id="dlg-show">在小花屏幕上显示 PIN</button>
+    <div class="actions"><button type="button" class="btn" id="dlg-cancel">取消</button><button class="btn primary" id="dlg-ok" value="ok">确定</button></div>
+  </form>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const SCALE=[20,90];  // Plot and both wake sliders share this scale so lines sit above thumbs.
+const KEYS=["wake_on","wake_near","wake_far","wake_win","scan_on","scan_sec","quiet_from","quiet_to","quota_low",
+  "rem_approve","rem_done","rem_quota","rem_care","presence","wifi_ps","save_from","save_to","volume","brightness"];
+const STATES={0:"状态未知",1:"正在启动",2:"在等你配网",3:"待机中",4:"正在连接",5:"在听你说",6:"在说话",7:"正在升级",8:"正在激活",9:"在测试声音",10:"出错了"};
+let saved={},edit={},limits={},wakes=[],online=false,pin=sessionStorage.getItem("xh_pin")||"";
+
+const fmt={
+  wake_near:v=>(v/100).toFixed(2),wake_far:v=>(v/100).toFixed(2),wake_win:v=>v+" 分钟",
+  scan_sec:v=>v+"–"+v*2+" 秒",quota_low:v=>v+"%",volume:v=>v+"",brightness:v=>v+"%"
+};
+for(let h=0;h<24;h++)for(const s of["quiet_from","quiet_to","save_from","save_to"])$(s).add(new Option(String(h).padStart(2,"0")+":00",h));
+
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2600)}
+
+function paintRange(el){const lo=+el.min,hi=+el.max;el.style.setProperty("--p",((el.value-lo)/(hi-lo||1)*100)+"%")}
+
+function render(){
+  for(const k of KEYS){
+    const el=$(k);if(!el||edit[k]===undefined)continue;
+    if(limits[k]){el.min=limits[k][0];el.max=limits[k][1]}
+    if(k==="wake_near"||k==="wake_far"){el.min=SCALE[0];el.max=SCALE[1]}
+    if(el.type==="checkbox")el.checked=!!edit[k];else el.value=edit[k];
+    if(el.type==="range")paintRange(el);
+    const v=$("v-"+k);if(v)v.textContent=edit[k]<0?"—":(fmt[k]||String)(edit[k]);
+  }
+  const wakeOff=!edit.wake_on;
+  document.querySelector(".wake").classList.toggle("off",wakeOff);
+  for(const k of["wake_near","wake_far","wake_win"])$(k).disabled=wakeOff;
+  $("scan_sec").disabled=!edit.scan_on;$("quota_low").disabled=!edit.rem_quota;
+  $("quiet-note").textContent=edit.quiet_from==edit.quiet_to?"开始和结束相同：全天都会出声":"这段时间只亮灯和横幅，不出声";
+  $("save-note").textContent=edit.save_from==edit.save_to?"开始和结束相同：没有省电时段":"这段时间 Wi-Fi 一定省电，不张望，有人靠近也不亮屏";
+  plot();
+  const n=KEYS.filter(k=>edit[k]!==saved[k]).length;
+  $("bar").classList.toggle("on",n>0);$("bar-text").textContent=n?`${n} 项改动还没保存`:"";
+}
+
+function plot(){
+  const p=$("plot");p.querySelectorAll(".pt,.thr,.tick").forEach(e=>e.remove());
+  const lo=SCALE[0]/100,hi=SCALE[1]/100,x=v=>((Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*100)+"%";
+  for(const t of[.2,.4,.6,.8]){const e=document.createElement("span");e.className="tick";e.style.left=x(t);e.textContent=t.toFixed(1);p.append(e)}
+  const near=edit.wake_near/100,far=edit.wake_far/100;
+  const line=(v,cls,label)=>{const e=document.createElement("div");e.className="thr "+cls;e.style.left=x(v);e.innerHTML=`<span>${label} ${v.toFixed(2)}</span>`;p.append(e)};
+  line(near,"near","有人");if(far!==near)line(far,"far","没人");
+  $("empty").hidden=wakes.length>0;
+  wakes.slice(0,16).forEach((w,i)=>{
+    const e=document.createElement("div"),need=w.near?near:far,would=!w.ok&&!w.off&&edit.wake_on&&w.prob>=need;
+    e.className="pt"+(w.ok?"":" no")+(would?" would":"");
+    e.style.left=x(w.prob);e.style.top=(42+(i%5)*15)+"px";  // Below the two labels.
+    e.title=`${ago(w.ago)}，把握 ${w.prob.toFixed(3)}，当时要求 ${w.need.toFixed(2)}（${w.near?"面前有人":"没看到人"}），${w.ok?"已唤醒":w.off?"语音唤醒已关闭":"被拦下"}`;
+    p.append(e);
+  });
+}
+function ago(s){return s<60?`${s} 秒前`:s<3600?`${Math.round(s/60)} 分钟前`:`${Math.round(s/3600)} 小时前`}
+function dur(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d} 天 ${h} 小时`:h?`${h} 小时 ${m} 分`:`${m} 分钟`}
+function kb(b){return Math.round(b/1024)+" KB"}
+
+function status(st){
+  online=true;
+  const s=st.state,face=$("face");
+  face.dataset.s=s===5?"listen":s===6?"speak":s===3||s===4?"idle":"off";
+  let t=STATES[s]||STATES[0];
+  if(st.battery!==undefined)t+=st.charging?`，电量 ${st.battery}%，正在充电`:`，电量 ${st.battery}%`;
+  if(st.quiet)t+="，静音时段";
+  if(st.save_hours)t+="，省电时段";
+  if(saved.wake_on===0)t+="，语音唤醒已关闭";
+  $("line").innerHTML=`<span class="dot"></span>${t}`;
+  const facts=[
+    [st.version,"固件版本"],[dur(st.uptime_s),"已运行"],
+    [st.rssi+" dBm",(st.rssi>=-65?"Wi-Fi 信号好":st.rssi>=-75?"Wi-Fi 信号一般":"Wi-Fi 信号弱")],
+    [kb(st.heap_free),`内部内存剩余，最低 ${kb(st.heap_min)}`],[(st.psram_free/1048576).toFixed(1)+" MB","外接内存剩余"],
+    [saved.wake_on===0?"已关闭":(st.wake_need||0).toFixed(2),"现在的唤醒门槛"],
+    [st.paired?"已配对":"未配对","Mac 转发"],
+    [st.wifi_saving?"省电":"全速","Wi-Fi 现在"]
+  ];
+  $("facts").innerHTML=facts.map(([b,s])=>`<div><b>${b}</b><small>${s}</small></div>`).join("");
+  $("foot").textContent=`${st.ssid||""}  ${st.ip||""}${st.time?"  "+st.time:""}`;
+}
+
+async function load(){
+  try{
+    const r=await fetch("/api/state",{cache:"no-store"});const d=await r.json();
+    limits=d.limits;wakes=d.wakes||[];
+    for(const k of KEYS){if(edit[k]===saved[k]||edit[k]===undefined)edit[k]=d.settings[k];saved[k]=d.settings[k]}
+    status(d.status);render();
+  }catch(e){
+    online=false;$("face").dataset.s="off";$("line").innerHTML=`<span class="dot off"></span>连不上小花，正在重试`;
+  }
+}
+
+for(const k of KEYS){const el=$(k);if(!el)continue;
+  el.addEventListener("input",()=>{edit[k]=el.type==="checkbox"?(el.checked?1:0):+el.value;
+    if(limits[k])edit[k]=Math.min(limits[k][1],Math.max(limits[k][0],edit[k]));
+    if(k==="wake_near"&&edit.wake_far<edit.wake_near)edit.wake_far=edit.wake_near;
+    if(k==="wake_far"&&edit.wake_far<edit.wake_near)edit.wake_near=edit.wake_far;
+    render()});
+  if(el.tagName==="SELECT")el.addEventListener("change",()=>{edit[k]=+el.value;render()});
+}
+$("b-undo").onclick=()=>{edit={...saved};render()};
+
+function askPin(title,text){
+  return new Promise(res=>{
+    const d=$("dlg");$("dlg-title").textContent=title;$("dlg-text").textContent=text;$("dlg-err").textContent="";
+    $("pin").value=pin;d.returnValue="";d.showModal();$("pin").focus();
+    d.onclose=()=>res(d.returnValue==="ok"?$("pin").value.trim():null);
+  });
+}
+$("dlg-cancel").onclick=()=>$("dlg").close("cancel");
+// Enter in the PIN box submits with 确定 (the only submit button).
+$("dlg-form").addEventListener("submit",e=>{if(!/^\d{6}$/.test($("pin").value.trim())){e.preventDefault();$("dlg-err").textContent="PIN 是 6 位数字"}});
+async function showPin(){
+  const r=await fetch("/api/pin",{method:"POST"});const d=await r.json().catch(()=>({}));
+  if(r.ok)toast("PIN 已显示在小花的屏幕上，保留 20 秒");else toast(d.retry_s?`${d.retry_s} 秒后可以再显示一次`:"没能显示 PIN");
+}
+$("b-pin").onclick=showPin;$("dlg-show").onclick=showPin;
+
+// Sends with the PIN; asks again when it is wrong. Returns the parsed reply or null.
+async function send(path,body,title,text){
+  for(;;){
+    if(!pin){const p=await askPin(title,text);if(p===null)return null;pin=p}
+    let r;try{r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,pin})})}
+    catch(e){toast("连不上小花，没有保存");return null}
+    const d=await r.json().catch(()=>({}));
+    if(r.ok){sessionStorage.setItem("xh_pin",pin);return d}
+    pin="";sessionStorage.removeItem("xh_pin");
+    if(d.error==="pin"){text="PIN 不对，请看小花屏幕上的数字再输一次。";continue}
+    if(d.error==="locked"){toast(`PIN 错太多次，请 ${d.retry_s||60} 秒后再试`);return null}
+    toast(`小花没有接受这次修改（${d.error||r.status}）`);return null;
+  }
+}
+
+$("b-save").onclick=async()=>{
+  const changed={};for(const k of KEYS)if(edit[k]!==saved[k])changed[k]=edit[k];
+  $("b-save").disabled=true;
+  const d=await send("/api/settings",{settings:changed},"保存设置","修改设置需要小花的 6 位 PIN。");
+  $("b-save").disabled=false;
+  if(!d)return;
+  for(const k of KEYS){saved[k]=d.settings[k];edit[k]=d.settings[k]}
+  if(changed.volume!==undefined)saved.volume=edit.volume=changed.volume;
+  if(changed.brightness!==undefined)saved.brightness=edit.brightness=changed.brightness;
+  wakes=d.wakes||wakes;render();toast("已保存，马上生效");
+};
+$("b-reboot").onclick=async()=>{
+  if(!confirm("重启小花？大约 10 秒后回来。"))return;
+  if(await send("/api/reboot",{},"重启小花","重启需要小花的 6 位 PIN。"))toast("小花正在重启");
+};
+$("b-reset").onclick=async()=>{
+  if(!confirm("把这个页面上的设置恢复成默认值？音量和亮度不变，PIN 不变。"))return;
+  const d=await send("/api/reset",{},"恢复默认设置","恢复默认需要小花的 6 位 PIN。");
+  if(d){for(const k of KEYS){saved[k]=edit[k]=d.settings[k]}render();toast("已恢复默认设置")}
+};
+
+load();
+setInterval(()=>{if(!document.hidden)load()},5000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+</script>
+</body>
+</html>

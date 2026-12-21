@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小花表情 demo · 甜妹萌化版</title>
+<style>
+:root{--paper:#F5EFF3;--panel:#FFFFFF;--ink:#231D27;--soft:#685D6E;--faint:#998EA0;--line:#E5DCE2;--petal:#F06D9B;--petal-soft:#FFE5EF;--bezel:#2F2A36;
+  --num:ui-rounded,"SF Pro Rounded","PingFang SC",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#141219;--panel:#1E1A26;--ink:#F2ECF5;--soft:#B2A7B9;--faint:#7C7185;--line:#322B3D;--petal:#F682AC;--petal-soft:#342230;--bezel:#4C4459}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "PingFang SC","Hiragino Sans GB",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:24px 20px 44px}
+h1{font-size:26px;margin:0;font-weight:700;letter-spacing:.01em}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--petal-soft);color:var(--petal);vertical-align:middle;margin-left:8px}
+.sub{color:var(--soft);margin:6px 0 22px;max-width:72ch}
+.stage{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+figure{margin:0;flex:1 1 430px;max-width:650px}
+figure.ref{flex:1 1 300px;max-width:420px}
+.robot{background:#0B0C10;border-radius:28px;padding:14px;box-shadow:inset 0 0 0 4px var(--bezel),0 14px 32px rgba(0,0,0,.18);position:relative}
+canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background:#000;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+figcaption{margin-top:10px;color:var(--soft);font-size:13.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+figcaption b{color:var(--ink);font-weight:600}
+.hint-tag{font-size:12px;color:var(--petal);font-weight:600}
+.panel{background:var(--panel);border-radius:18px;padding:16px 18px;margin-top:22px;border:1px solid var(--line)}
+.panel h2{font-size:13px;font-weight:700;color:var(--soft);margin:0 0 10px;letter-spacing:.03em}
+.panel h2 small{font-weight:500;color:var(--faint);margin-left:6px}
+.panel h2 + .seg{margin-bottom:4px}
+.panel .seg + h2{margin-top:16px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:inherit;border:0;border-radius:12px;padding:8px 14px;background:var(--paper);cursor:pointer;font-weight:600;transition:transform .08s ease,background .15s ease}
+#emos button{padding:6px 11px;font-size:14px;border-radius:10px}
+button:hover{filter:brightness(.97)}
+button:active{transform:scale(.97)}
+button[aria-pressed=true]{background:var(--petal);color:#fff}
+button:focus-visible{outline:2px solid var(--petal);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:14px;color:var(--soft);font-size:14px}
+label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--petal)}
+.say{display:flex;gap:8px;margin-top:14px}
+.say input{flex:1;min-width:0;font:inherit;padding:9px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+.say input:focus{outline:0;border-color:var(--petal)}
+.sub-line{min-height:1.6em;margin-top:10px;font-size:16.5px;letter-spacing:.04em}
+.sub-line span{color:var(--faint)}
+.notes{columns:2 300px;column-gap:28px;color:var(--soft);font-size:14px;margin:0;padding-left:18px}
+.notes li{margin:0 0 7px;break-inside:avoid}
+.notes b{color:var(--ink)}
+.fps{font-family:var(--num);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>小花的新表情 <span class="badge">甜妹萌化版</span></h1>
+  <p class="sub">左边是萌化版，右边是上一版 demo，方便对比。画面按小花屏幕的 320×240 绘制，默认每秒 20 帧。表情就是小智服务端会发给小花的那 21 种。</p>
+
+  <div class="stage">
+    <figure>
+      <div class="robot"><canvas id="cute" width="640" height="480" aria-label="萌化版表情"></canvas></div>
+      <figcaption>
+        <span><b>萌化版</b>：<span id="now-doing">待机，四处看看</span></span>
+        <span class="hint-tag">在脸上按住 1.5 秒＝摸头</span>
+      </figcaption>
+    </figure>
+    <figure class="ref" id="ref-fig">
+      <div class="robot"><canvas id="orig" width="640" height="480" aria-label="上一版表情"></canvas></div>
+      <figcaption><b>上一版 demo</b>：只有 6 种状态，表情按钮对它不起作用</figcaption>
+    </figure>
+  </div>
+
+  <section class="panel" aria-labelledby="h-state">
+    <h2 id="h-state">小花在做什么</h2>
+    <div class="seg" id="states">
+      <button data-s="idle" aria-pressed="true">待机</button>
+      <button data-s="listen">在听</button>
+      <button data-s="think">思考</button>
+      <button data-s="speak">说话</button>
+      <button data-s="pet">被摸头</button>
+      <button data-s="sleepy">犯困</button>
+    </div>
+
+    <h2 id="h-emo">表情<small>待机和说话时生效</small></h2>
+    <div class="seg" id="emos" role="group" aria-labelledby="h-emo"></div>
+
+    <div class="say">
+      <input id="text" value="哎呀你来啦，小花一直在等你呢！今天也要多喝水哦！" aria-label="让小花说的话">
+      <button id="b-say">让它说这句</button>
+    </div>
+    <div class="sub-line" id="subtitle" aria-live="polite"></div>
+
+    <div class="row">
+      <button id="b-yawn">打个哈欠</button>
+      <button id="b-wink">眨一只眼</button>
+      <label><input type="checkbox" id="fps20" checked> 按小花的 20 帧播放 <span class="fps" id="fps"></span></label>
+      <label><input type="checkbox" id="cmp" checked> 显示上一版</label>
+      <label><input type="checkbox" id="follow" checked> 待机时眼睛跟着鼠标</label>
+      <label><input type="checkbox" id="mic"> 用麦克风驱动声波和嘴型</label>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-notes">
+    <h2 id="h-notes">这一版的设计</h2>
+    <ul class="notes">
+      <li><b>眼睛</b>：36×44 的大眼，深色眼珠跟着视线走，带一大一小两个高光和一道粉色下反光，外眼角一根小睫毛。</li>
+      <li><b>待机</b>：每 0.8 到 1.9 秒换个地方看，偶尔歪头、单眼眨一下。眨眼闭上时是一条线，不会和笑眼 ^^ 混淆。</li>
+      <li><b>21 种表情</b>：开心、大笑、难过、哭哭、喜欢（爱心眼）、惊喜（星星眼）、震惊、酷（墨镜）、亲亲、得意、调皮、疑惑……每种都有自己的眼睛、眉毛、嘴和小装饰。</li>
+      <li><b>说话</b>：嘴跟着每个字一张一合，表情的眼睛和眉毛保持不变。</li>
+      <li><b>摸头</b>：和小花现在一样，按住屏幕 1.5 秒（或摸头顶的触摸条）才算摸头，不和滑动调音量冲突。</li>
+      <li><b>眼睛跟着鼠标</b>：只是 demo 里的演示；放进小花时改成跟着摄像头里的人看。</li>
+      <li><b>小装饰的位置</b>：发卡在右上角，思考的点、爱心、星星、感叹号、问号都放在它下方或左上角，不会叠在一起。</li>
+      <li><b>能放进固件</b>：只用圆、圆角矩形、弧线、直线、半透明和一个字（z、?），小花的绘图库都能画。</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+const W=320,H=240;
+const BG="#000000",WHITE="#FFFDF9",PURE_W="#FFFFFF",IRIS="#1A1522",
+      PINK="#F479A8",PINK_LIGHT="#FFB6D2",YELLOW="#FFD66B",MINT="#8EE2B0",SKY="#8FD3FF";
+const $=id=>document.getElementById(id);
+
+function setup(cv){const c=cv.getContext("2d");c.setTransform(cv.width/W,0,0,cv.height/H,0,0);return c}
+const cc=setup($("cute")),oc=setup($("orig"));
+
+// LVGL-friendly primitives only.
+function circle(c,x,y,r,col,a=1){if(r<=0)return;c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.globalAlpha=1}
+function rrect(c,x,y,w,h,r,col,a=1){if(w<=0||h<=0)return;c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,Math.min(r,w/2,h/2));c.fill();c.globalAlpha=1}
+function arc(c,x,y,r,a0,a1,w,col,a=1){if(r<=0)return;c.globalAlpha=a;c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.arc(x,y,r,a0*Math.PI/180,a1*Math.PI/180);c.stroke();c.globalAlpha=1}
+function line(c,x1,y1,x2,y2,w,col,a=1){c.globalAlpha=a;c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.globalAlpha=1}
+function heart(c,x,y,s,col,a=1){circle(c,x-s*.48,y,s*.58,col,a);circle(c,x+s*.48,y,s*.58,col,a);c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.moveTo(x-s*1.02,y+s*.18);c.lineTo(x+s*1.02,y+s*.18);c.lineTo(x,y+s*1.22);c.fill();c.globalAlpha=1}
+function sparkle4(c,x,y,r,col,a=1){rrect(c,x-r,y-r*.26,r*2,r*.52,r*.26,col,a);rrect(c,x-r*.26,y-r,r*.52,r*2,r*.26,col,a)}
+function glyph(c,ch,x,y,size,col,a=1){c.globalAlpha=a;c.fillStyle=col;c.font=`700 ${size}px ui-rounded,system-ui`;c.textAlign="center";c.fillText(ch,x,y);c.textAlign="start";c.globalAlpha=1}
+const lerp=(a,b,k)=>a+(b-a)*k, rnd=(a,b)=>a+Math.random()*(b-a), clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+
+// ---------- The 21 emotions the Xiaozhi server sends ----------
+const EMOS=[["neutral","平静"],["happy","开心"],["laughing","大笑"],["funny","搞笑"],["sad","难过"],["crying","哭哭"],
+  ["angry","生气"],["loving","喜欢"],["embarrassed","害羞"],["surprised","惊喜"],["shocked","震惊"],["thinking","思考"],
+  ["winking","眨眼"],["cool","酷"],["relaxed","放松"],["delicious","好吃"],["kissy","亲亲"],["confident","得意"],
+  ["sleepy","困"],["silly","调皮"],["confused","疑惑"]];
+// Recipe per emotion. eye: one kind, or [left, right]. gx/gy/tilt fix the gaze; otherwise the eyes wander.
+const FACE={
+  neutral:{eye:"normal",mouth:"cat"},
+  happy:{eye:"happy",mouth:"d",blush:.62},
+  laughing:{eye:"happy",mouth:"big",blush:.72,bounce:1},
+  funny:{eye:"squeeze",mouth:"d",blush:.58,bounce:.6},
+  sad:{eye:"normal",brow:"sad",mouth:"frown",gx:0,gy:.45,blush:.2},
+  crying:{eye:"normal",brow:"sad",mouth:"wobble",gx:0,gy:.35,blush:.3,extra:"tears"},
+  angry:{eye:"normal",brow:"angry",mouth:"pout",gx:-.15,gy:-.1,tilt:.45,blush:.66,eyeH:38,eyeW:34,extra:"puff"},
+  loving:{eye:"heart",mouth:"cat",blush:.72,extra:"hearts"},
+  embarrassed:{eye:"normal",brow:"shy",mouth:"catSmall",gx:.58,gy:.28,tilt:-.85,blush:.9,eyeH:40,eyeW:35},
+  surprised:{eye:"star",mouth:"o",gx:0,gy:-.08,blush:.6,eyeH:48,eyeW:39,extra:"sparkles"},
+  shocked:{eye:"tiny",mouth:"tall",gx:0,gy:0,blush:.12,eyeH:50,eyeW:38,extra:"bang"},
+  thinking:{eye:"normal",mouth:"think",gx:.68,gy:-.75,tilt:.65,blush:.32,eyeH:42,eyeW:35,extra:"dots"},
+  winking:{eye:["wink","normal"],mouth:"cat",blush:.55,extra:"miniHeart"},
+  cool:{eye:"shades",mouth:"smirk",blush:.2},
+  relaxed:{eye:"calm",mouth:"smile",blush:.42,slow:1},
+  delicious:{eye:"happy",mouth:"tongue",blush:.6},
+  kissy:{eye:["wink","normal"],mouth:"kiss",blush:.72,extra:"miniHeart"},
+  confident:{eye:"normal",lid:.42,mouth:"smirk",tilt:.35,blush:.35,extra:"sparkle1"},
+  sleepy:{eye:"normal",lid:.65,mouth:"sleepy",gx:0,gy:.38,tilt:-.25,blush:.3,extra:"zzz",slow:1},
+  silly:{eye:["normal","small"],mouth:"tongue",tilt:.5,blush:.5},
+  confused:{eye:["normal","small"],brow:"confused",mouth:"wave",tilt:-.5,blush:.3,extra:"question"},
+};
+const LISTEN={eye:"normal",mouth:"catSmall",gx:0,gy:-.12,tilt:-.35,blush:.42,eyeH:48,eyeW:38,extra:"waves"};
+const PET={eye:"happy",mouth:"d",gx:0,gy:0,blush:.8,extra:"hearts",pet:1};
+
+// ---------- Shared state ----------
+let state="idle", emo="neutral", t0=performance.now(), now=0, frame=0, dt=50;
+const speech={active:false,syl:[],start:0,text:"",round:0};
+let level=0, micLevel=0, analyser=null, micData=null;
+const pointer={inside:false,x:0,y:0,down:false,downAt:0,petUntil:0};
+const petting=()=>state==="pet"||now<pointer.petUntil;
+
+function recipe(){
+  if(petting())return PET;
+  if(state==="listen")return LISTEN;
+  if(state==="think")return FACE.thinking;
+  if(state==="sleepy")return FACE.sleepy;
+  return FACE[emo];
+}
+
+// ---------- Face state ----------
+const C={gx:0,gy:0,tgx:0,tgy:0,eyeH:44,eyeW:36,blink:1,blinkPhase:-1,nextBlink:1400,double:false,
+  winkSide:0,winkUntil:0,tilt:0,ttilt:0,lid:0,blush:.36,mouth:0,round:0,nextIdle:700,doing:"四处看看",
+  yawn:-1,think:0,flowerPop:0};
+
+function scheduleBlink(){C.nextBlink=now+rnd(2200,4800);C.double=Math.random()<.26}
+
+function wander(allowWink){
+  if(now<C.nextIdle)return;
+  let x,y;do{x=rnd(-1,1);y=rnd(-.65,.55)}while(Math.hypot(x-C.tgx,y-C.tgy)<.65);
+  const r=Math.random();
+  if(r<.28){x*=.18;y*=.18;C.doing="看着你"}
+  else if(allowWink&&r<.4){C.winkSide=Math.random()<.5?-1:1;C.winkUntil=now+460;x*=.2;y=0;C.doing="偷偷眨眼"}
+  else C.doing=x<0?"往左瞅瞅":"往右瞅瞅";
+  C.tgx=x;C.tgy=y;
+  if(Math.random()<.22){C.ttilt=x<0?-1:1;C.doing="歪头看看"}else C.ttilt=0;
+  C.nextIdle=now+rnd(800,1900);
+}
+
+function update(R){
+  const slow=R.slow?1150:660;
+  const breath=Math.sin(now/slow)*(R.slow?2.6:2.0);
+  // Long press on the face = petting (the robot needs a 1.5 s hold too).
+  if(pointer.down&&now-pointer.downAt>=1500)pointer.petUntil=now+2500;
+
+  // Gaze.
+  if(R.pet){C.tgx=0;C.tgy=0;C.ttilt=Math.sin(now/360)*.75}
+  else if(R.gx!==undefined){C.tgx=R.gx;C.tgy=R.gy;C.ttilt=R.tilt||0}
+  else if(state==="speak"){C.tgx=Math.sin(now/1600)*.18;C.tgy=Math.sin(now/2200)*.1;C.ttilt=(R.tilt||0)+Math.sin(now/1900)*.25}
+  else if($("follow").checked&&pointer.inside&&!pointer.down){C.tgx=clamp(pointer.x,-1,1);C.tgy=clamp(pointer.y,-.7,.7);C.ttilt=C.tgx*.45;C.doing="跟着你看"}
+  else{wander(emo==="neutral");if(R.tilt!==undefined)C.ttilt=R.tilt}
+
+  let lid=R.lid||0;
+  if(C.yawn>=0){const p=(now-C.yawn)/2200;if(p>=1)C.yawn=-1;else lid=Math.max(lid,.88*Math.sin(p*Math.PI))}
+
+  const k=dt/50;
+  C.gx=lerp(C.gx,C.tgx,Math.min(1,.36*k));C.gy=lerp(C.gy,C.tgy,Math.min(1,.36*k));
+  C.tilt=lerp(C.tilt,C.ttilt,Math.min(1,.22*k));
+  C.lid=lerp(C.lid,lid,Math.min(1,.18*k));C.blush=lerp(C.blush,R.blush??.38,Math.min(1,.22*k));
+  C.eyeH=lerp(C.eyeH,R.eyeH||44,Math.min(1,.3*k));C.eyeW=lerp(C.eyeW,R.eyeW||36,Math.min(1,.3*k));
+
+  // Blink with a little squash and overshoot. Only eyes that are open can blink.
+  const canBlink=!["happy","squeeze","calm","shades","heart"].includes(Array.isArray(R.eye)?"x":R.eye);
+  if(C.blinkPhase<0&&now>C.nextBlink&&canBlink&&C.yawn<0&&now>C.winkUntil)C.blinkPhase=0;
+  if(C.blinkPhase>=0){
+    const seq=[.72,.32,.06,0,.1,.45,.86,1.06,1.0];
+    C.blinkPhase+=k;const i=Math.floor(C.blinkPhase);
+    if(i>=seq.length){C.blink=1;C.blinkPhase=-1;if(C.double){C.double=false;C.nextBlink=now+110}else scheduleBlink()}
+    else C.blink=seq[i];
+  }
+
+  // Talking mouth follows the speech envelope; a yawn opens it wide.
+  let target=state==="speak"?level:0,round=state==="speak"?(speech.round||0):0;
+  if(C.yawn>=0){const p=(now-C.yawn)/2200;target=Math.max(target,Math.sin(Math.min(1,p)*Math.PI)*1.12);round=.75}
+  C.mouth=lerp(C.mouth,target,Math.min(1,(target>C.mouth?.62:.28)*k));
+  C.round=lerp(C.round,round,Math.min(1,.3*k));
+  C.flowerPop=lerp(C.flowerPop,(R.pet||R.extra==="hearts"||R.extra==="sparkles"||level>.45)?1:0,Math.min(1,.25*k));
+  if(R.extra==="dots")C.think+=dt;
+  return breath;
+}
+
+// ---------- Eyes ----------
+function eyeKind(R,side){
+  if(now<C.winkUntil&&C.winkSide===side&&!Array.isArray(R.eye))return "wink";
+  return Array.isArray(R.eye)?R.eye[side<0?0:1]:R.eye;
+}
+
+function drawEye(c,R,side,ex,ey){
+  const kind=eyeKind(R,side);
+  if(kind==="happy"||kind==="wink"){            // ^ eye with a tiny outer lash.
+    arc(c,ex,ey+10,17,205,335,6.5,WHITE);
+    line(c,ex+side*15,ey+2,ex+side*20,ey-2,3.2,WHITE);
+    return;
+  }
+  if(kind==="calm"){arc(c,ex,ey-8,15,25,155,5.5,WHITE);return}   // ︶ relaxed, eyes softly shut.
+  if(kind==="squeeze"){                          // > < (the eye on the left is ">")
+    const d=-side;
+    line(c,ex-d*9,ey-9,ex+d*8,ey,5,WHITE);line(c,ex+d*8,ey,ex-d*9,ey+9,5,WHITE);
+    return;
+  }
+  if(kind==="heart"){
+    const s=14+Math.sin(now/180)*1.2;
+    heart(c,ex,ey-7,s,PINK);circle(c,ex-s*.55,ey-9,2.6,PURE_W,.9);
+    return;
+  }
+  if(kind==="shades")return;                     // Drawn once for both eyes.
+
+  const scale=kind==="small"?.7:1;
+  const fullH=C.eyeH*scale, w=C.eyeW*scale+(1-Math.min(1,C.blink))*6;
+  const h=Math.max(5,fullH*C.blink*(1-C.lid*.78));
+  const bottom=ey+fullH/2;
+  if(h<=7){                                      // Closed mid-blink: a plain line, not a smile.
+    const yc=C.lid>.05?bottom-3:ey;
+    line(c,ex-w/2+5,yc,ex+w/2-5,yc,5,WHITE);
+    return;
+  }
+  const y=C.lid>.05?bottom-h:ey-h/2, r=Math.min(w/2,h/2,18);
+  if(C.lid<.45&&kind!=="tiny"){const lx=ex+side*(w/2-2),ly=y+9;line(c,lx,ly,lx+side*5.5,ly-3.5,3.2,WHITE,.92)}
+  rrect(c,ex-w/2,y,w,h,r,WHITE);
+  if(C.lid>.3)line(c,ex-w/2+2,y+1,ex+w/2-2,y+1,4,WHITE);  // Flat lid edge for sleepy / smug eyes.
+  if(h<=15)return;
+
+  if(kind==="tiny"){                             // Shocked: tiny pupils.
+    circle(c,ex+C.gx*6,ey+C.gy*6,4.5,IRIS);circle(c,ex+C.gx*6+1.5,ey+C.gy*6-1.5,1.3,PURE_W);
+    return;
+  }
+  const iw=Math.min(w-8,26), ih=Math.min(h-7,33);
+  const ix=ex+C.gx*((w-iw)/2-1.5), iy=(y+h/2)+C.gy*Math.max(0,(h-ih)/2-1.5);
+  rrect(c,ix-iw/2,iy-ih/2,iw,ih,Math.min(iw/2,ih/2,13),IRIS);
+  if(ih>18)rrect(c,ix-iw*.32,iy+ih/2-7,iw*.64,4.2,2.2,kind==="star"?YELLOW:PINK,.85);
+  circle(c,ix-iw*.22,iy-ih*.22,Math.min(5.2,ih*.18),PURE_W,.98);
+  circle(c,ix+iw*.24,iy+ih*.12,Math.min(2.3,ih*.08),PURE_W,.9);
+  if(kind==="star")sparkle4(c,ix+iw*.06,iy-ih*.02,7.5,YELLOW,1);
+}
+
+function drawBrow(c,R,side,ex,top){
+  const inner=ex-side*12, outer=ex+side*12;
+  if(R.brow==="sad")line(c,inner,top-15,outer,top-8,3.6,WHITE);
+  else if(R.brow==="angry")line(c,inner,top-6,outer,top-13,3.8,WHITE);
+  else if(R.brow==="shy")line(c,inner,top-11,outer,top-6,3.2,WHITE,.85);
+  else if(R.brow==="confused"&&side>0)arc(c,ex,top-4,13,220,320,3.4,WHITE);
+}
+
+// ---------- Mouth ----------
+function drawMouth(c,R,mx,my){
+  if(C.mouth>.07){                                // Talking or yawning.
+    const m=Math.min(1.2,C.mouth),r=C.round;
+    const mw=lerp(30,21,r)+m*6, mh=5+m*26;
+    rrect(c,mx-mw/2,my-mh/2,mw,mh,13,WHITE);
+    if(mh>14)rrect(c,mx-mw/2+3.5,my-mh/2+3,mw-7,mh-6,10,IRIS);
+    if(mh>18)rrect(c,mx-Math.min(9,mw/2-5),my+mh/2-11,Math.min(18,mw-10),7.5,4,PINK);
+    return;
+  }
+  switch(R.mouth){
+    case "cat":case "catSmall":{const rM=R.mouth==="catSmall"?6.5:8;
+      arc(c,mx-rM+1,my-4,rM,20,165,3.6,WHITE);arc(c,mx+rM-1,my-4,rM,15,160,3.6,WHITE);break}
+    case "d":case "big":{const s=R.mouth==="big"?1.45:1, bw=28*s, bh=18*s+(R.bounce?Math.sin(now/110)*2:0);
+      rrect(c,mx-bw/2,my-8,bw,bh,10*s,WHITE);
+      rrect(c,mx-bw/2+3,my-5,bw-6,bh-6,7*s,IRIS);
+      rrect(c,mx-bw/4,my-8+bh-9*s,bw/2,6*s,3*s,PINK);
+      rrect(c,mx-bw/2-1,my-11,bw+2,6,2,BG);
+      line(c,mx-bw/2+2,my-5,mx+bw/2-2,my-5,3,WHITE);break}
+    case "frown":arc(c,mx,my+10,10,220,320,3.6,WHITE);break;
+    case "pout":arc(c,mx,my+8,9,215,325,3.8,WHITE);circle(c,mx+12,my+2,2.2,WHITE,.7);break;
+    case "wobble":{const y=my+2;line(c,mx-12,y,mx-6,y-4,3.4,WHITE);line(c,mx-6,y-4,mx,y,3.4,WHITE);line(c,mx,y,mx+6,y-4,3.4,WHITE);line(c,mx+6,y-4,mx+12,y,3.4,WHITE);break}
+    case "o":circle(c,mx,my,8,WHITE);circle(c,mx,my,4.6,IRIS);break;
+    case "tall":rrect(c,mx-9,my-14,18,28,9,WHITE);rrect(c,mx-5.5,my-10,11,20,6,IRIS);break;
+    case "think":arc(c,mx+4,my+4,9,215,320,3.8,WHITE);break;
+    case "smirk":line(c,mx-11,my,mx+6,my-1,3.6,WHITE);arc(c,mx+6,my-6,5,20,100,3.6,WHITE);break;
+    case "smile":arc(c,mx,my-9,12,35,145,3.8,WHITE);break;
+    case "tongue":arc(c,mx,my-9,12,35,145,3.8,WHITE);rrect(c,mx+1,my+1,11,11,5.5,PINK);line(c,mx+6.5,my+3,mx+6.5,my+8,1.6,"#C9507E");break;
+    case "kiss":arc(c,mx+1,my-4,4.5,-100,100,3.4,WHITE);arc(c,mx+1,my+4,4.5,-100,100,3.4,WHITE);break;
+    case "wave":{const y=my;line(c,mx-12,y,mx-4,y-3,3.4,WHITE);line(c,mx-4,y-3,mx+4,y+1,3.4,WHITE);line(c,mx+4,y+1,mx+12,y-2,3.4,WHITE);break}
+    case "sleepy":circle(c,mx,my+1,5,WHITE);circle(c,mx,my+1,2.2,PINK,.75);break;
+  }
+}
+
+// ---------- Decorations. The flower clip sits at top right (x 245-280, y 35-69), below the status bar; nothing else goes there. ----------
+function drawExtra(c,R,breath,eyes){
+  const ex=R.extra;
+  if(ex==="waves"){const lv=micOn()?micLevel:(.38+.34*Math.sin(now/240)+.2*Math.sin(now/95));
+    for(let i=0;i<3;i++)arc(c,284,112,11+i*9,-38,38,3.2,PINK_LIGHT,clamp(lv*1.6-i*.28,.15,1))}
+  if(ex==="dots")for(let i=0;i<3;i++){const on=Math.floor(C.think/300)%4>i;circle(c,256+i*14,84+breath,4.5,on?PINK_LIGHT:WHITE,on?1:.22)}
+  if(ex==="zzz"&&C.yawn<0){const p=(now/1700)%1;glyph(c,"z",58+p*10,74-p*18,16,SKY,1-p);glyph(c,"z",72+p*8,58-p*14,12,SKY,1-p)}
+  if(ex==="hearts"){const p=(now/1300)%1,p2=((now+650)/1300)%1;heart(c,56-p*6,78-p*24,6.2,PINK,1-p);heart(c,290+p2*6,104-p2*26,5.2,PINK_LIGHT,1-p2)}
+  if(ex==="sparkles"){const p=(now/900)%1;sparkle4(c,52,70-p*10,5.5,YELLOW,Math.sin(p*Math.PI));sparkle4(c,292,92-p*8,4.5,PINK_LIGHT,Math.sin(((p+.5)%1)*Math.PI))}
+  if(ex==="sparkle1"){const p=(now/1100)%1;sparkle4(c,290,86,5+Math.sin(p*Math.PI)*2,YELLOW,.4+.6*Math.sin(p*Math.PI))}
+  if(ex==="puff"){const bx=54,by=60+Math.sin(now/220)*1.5;
+    arc(c,bx-5,by-5,5,0,90,2.5,PINK);arc(c,bx+5,by-5,5,90,180,2.5,PINK);arc(c,bx+5,by+5,5,180,270,2.5,PINK);arc(c,bx-5,by+5,5,270,360,2.5,PINK)}
+  if(ex==="bang"){const j=Math.sin(now/70)*1.2;rrect(c,286+j,70,7,24,3.5,YELLOW);circle(c,289.5+j,102,4,YELLOW)}
+  if(ex==="question"){const b=Math.sin(now/400)*2;glyph(c,"?",290,96+b,26,PINK_LIGHT)}
+  if(ex==="miniHeart"){const p=(now/1500)%1;heart(c,284+p*4,100-p*18,5,PINK,1-p*.8)}
+  if(ex==="tears")for(const [x,y,h] of eyes){const p=(now/900)%1, p2=((now+450)/900)%1;
+    const ty=y+h/2+4;rrect(c,x-4,ty+p*26,8,11,4,SKY,1-p);rrect(c,x+7,ty+p2*22,6,9,3,SKY,(1-p2)*.8)}
+  if(R.eye==="shades"){                           // Sunglasses: white frame, dark lenses, a shine stroke.
+    const gy=eyes[0][1];
+    for(const [x] of eyes){rrect(c,x-28,gy-17,56,34,12,WHITE);rrect(c,x-25,gy-14,50,28,10,IRIS);line(c,x-14,gy-6,x-4,gy-10,3,PURE_W,.55)}
+    rrect(c,eyes[0][0]+28,gy-11,eyes[1][0]-eyes[0][0]-56,5,2,WHITE);
+  }
+}
+
+function drawCute(){
+  const c=cc,R=recipe(),breath=update(R);
+  c.fillStyle=BG;c.fillRect(0,0,W,H);
+  const bob=state==="speak"?-level*2.6:R.pet?Math.sin(now/240)*1.8:R.bounce?Math.abs(Math.sin(now/110))*-2.5*R.bounce:0;
+  const baseY=110+breath+bob;
+
+  // Blush: soft pill with two short // strokes when it is strong.
+  const big=R.pet||emo==="embarrassed"&&!["listen","think","sleepy"].includes(state);
+  const bw=big?38:32, bh=big?18:15;
+  for(const side of[-1,1]){
+    const bx=160+side*84+C.gx*4, by=151+breath*.9+C.tilt*side*-2;
+    rrect(c,bx-bw/2,by-bh/2,bw,bh,bh/2,PINK,C.blush);
+    if(C.blush>.32){const la=clamp((C.blush-.22)*.9,0,.78);line(c,bx-7,by+3,bx-2,by-4,2.2,PINK_LIGHT,la);line(c,bx+2,by+3,bx+7,by-4,2.2,PINK_LIGHT,la)}
+  }
+
+  const eyes=[];
+  for(const side of[-1,1]){
+    const ex=160+side*66+C.gx*10, ey=baseY+C.gy*7+C.tilt*side*-5.5;
+    eyes.push([ex,ey,C.eyeH]);
+    drawEye(c,R,side,ex,ey);
+    if(R.brow)drawBrow(c,R,side,ex,ey-C.eyeH/2);
+  }
+  drawMouth(c,R,160+C.gx*4,173+breath*.8+bob*.5);
+  drawExtra(c,R,breath,eyes);
+
+  // Sakura hair clip, top right.
+  const fx=262, fy=52+breath*.65-C.flowerPop*2.5;
+  const sw=Math.sin(now/850)*1.6+C.flowerPop*Math.sin(now/160)*2.5;
+  rrect(c,fx-19,fy+5,11,6,3,MINT,.92);
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2+sw*.07;
+    circle(c,fx+Math.cos(a)*9.5,fy+Math.sin(a)*9.5,7.4,PINK);circle(c,fx+Math.cos(a)*7.5,fy+Math.sin(a)*7.5,4.2,PINK_LIGHT,.72)}
+  circle(c,fx,fy,5.6,YELLOW);circle(c,fx-1.5,fy-1.5,1.8,PURE_W,.85);
+}
+
+// ---------- Previous demo (face_demo.html), for side-by-side comparison ----------
+const F={gx:0,gy:0,tgx:0,tgy:0,eyeH:42,blink:1,blinkPhase:-1,nextBlink:1500,double:false,
+  tilt:0,ttilt:0,happy:0,lid:0,blush:.28,mouth:0,round:0,think:0};
+function scheduleOrigBlink(){F.nextBlink=now+rnd(2400,5200);F.double=Math.random()<.22}
+function drawOrig(){
+  const c=oc, mapState=petting()?"pet":state;
+  const breath=Math.sin(now/((mapState==="sleepy")?1100:640))*(mapState==="sleepy"?3:2);
+  let eyeH=42,happy=0,lid=0,blush=.28;
+  if(mapState==="idle"){F.tgx=C.tgx;F.tgy=C.tgy;F.ttilt=C.ttilt}
+  if(mapState==="listen"){eyeH=46;F.tgx=lerp(F.tgx,0,.2);F.tgy=-.15;F.ttilt=0}
+  if(mapState==="think"){F.tgx=.65;F.tgy=-.85;F.ttilt=.6;eyeH=40}
+  if(mapState==="speak"){F.tgx=Math.sin(now/1700)*.18;F.tgy=Math.sin(now/2300)*.12;F.ttilt=0}
+  if(mapState==="pet"){happy=1;blush=.62;F.tgx=0;F.tgy=0;F.ttilt=Math.sin(now/420)*.6}
+  if(mapState==="sleepy"){lid=.62;F.tgy=.35;F.tgx=lerp(F.tgx,0,.05);F.ttilt=0}
+  if(C.yawn>=0){const p=(now-C.yawn)/2200;if(p<1)lid=Math.max(lid,.85*Math.sin(Math.min(1,p)*Math.PI))}
+  const k=dt/50;
+  F.gx=lerp(F.gx,F.tgx,Math.min(1,.38*k));F.gy=lerp(F.gy,F.tgy,Math.min(1,.38*k));
+  F.tilt=lerp(F.tilt,F.ttilt,Math.min(1,.2*k));F.happy=lerp(F.happy,happy,Math.min(1,.35*k));
+  F.lid=lerp(F.lid,lid,Math.min(1,.18*k));F.blush=lerp(F.blush,blush,Math.min(1,.2*k));F.eyeH=lerp(F.eyeH,eyeH,Math.min(1,.3*k));
+  if(F.blinkPhase<0&&now>F.nextBlink&&F.happy<.5&&C.yawn<0)F.blinkPhase=0;
+  if(F.blinkPhase>=0){const seq=[.65,.3,.08,0,.08,.35,.7,1];F.blinkPhase+=k;const i=Math.floor(F.blinkPhase);
+    if(i>=seq.length){F.blink=1;F.blinkPhase=-1;if(F.double){F.double=false;F.nextBlink=now+120}else scheduleOrigBlink()}else F.blink=seq[i]}
+  let target=mapState==="speak"?level:0, round=mapState==="speak"?(speech.round||0):0;
+  if(C.yawn>=0){const p=(now-C.yawn)/2200;if(p<1){target=Math.max(target,Math.sin(Math.min(1,p)*Math.PI)*1.15);round=.7}}
+  F.mouth=lerp(F.mouth,target,Math.min(1,(target>F.mouth?.6:.28)*k));F.round=lerp(F.round,round,Math.min(1,.3*k));
+  if(mapState==="think")F.think+=dt;
+
+  c.fillStyle=BG;c.fillRect(0,0,W,H);
+  const bob=mapState==="speak"?-level*2.5:0, baseY=102+breath+bob;
+  circle(c,82,146+breath,15,"#E2709A",F.blush);circle(c,238,146+breath,15,"#E2709A",F.blush);
+  for(const side of[-1,1]){
+    const ex=160+side*62+F.gx*12, ey=baseY+F.gy*8+F.tilt*side*-5, fullH=F.eyeH, w=28;
+    let h=fullH*F.blink*(1-F.lid*.78);
+    if(F.happy>.5){arc(c,ex,ey+8,14,205,335,7,PURE_W)}
+    else{h=Math.max(5,h);const bottom=ey+fullH/2, y=F.lid>.05?bottom-h:ey-h/2;
+      rrect(c,ex-w/2,y,w,h,14,PURE_W);
+      if(h>14){const pr=Math.min(6,h/2-3),cyE=y+h/2,px=ex+F.gx*(w/2-pr-3),py=cyE+F.gy*Math.max(0,h/2-pr-4);
+        circle(c,px,py,pr,BG);circle(c,px+pr*.35,py-pr*.4,1.6,PURE_W,.9)}}
+  }
+  const mx=160+F.gx*4, my=172+breath*.8+bob*.5;
+  if(mapState==="think"){line(c,mx-2,my,mx+16,my-2,4,PURE_W);for(let i=0;i<3;i++){const on=Math.floor(F.think/320)%4>i;circle(c,236+i*14,58+breath,4.5,PURE_W,on?1:.18)}}
+  else if(F.mouth>.06){const m=Math.min(1.2,F.mouth),r=F.round,mw=lerp(30,20,r)+m*6,mh=4+m*28;
+    rrect(c,mx-mw/2,my-mh/2,mw,mh,12,PURE_W);if(mh>16)rrect(c,mx-mw/2+4,my-mh/2+3,mw-8,mh-6,10,BG);if(mh>20)circle(c,mx,my+mh/2-7,Math.min(8,mw/2-5),"#E2709A")}
+  else if(mapState==="sleepy"){circle(c,mx,my+2,4.5,PURE_W)}
+  else{const s=mapState==="listen"?9:mapState==="pet"?15:12;arc(c,mx,my-6,s,30,150,4,PURE_W)}
+  if(mapState==="listen"){const lv=micOn()?micLevel:(.35+.35*Math.sin(now/260)+.2*Math.sin(now/90));for(let i=0;i<3;i++)arc(c,286,102,12+i*9,-40,40,3,PURE_W,clamp(lv*1.6-i*.3,.12,1))}
+  if(mapState==="pet"){const p=(now/1400)%1;heart(c,254+p*6,74-p*22,6,"#E2709A",1-p)}
+  const fx=52,fy=36+breath*.6,sw=Math.sin(now/900)*1.5;
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2+sw*.08;circle(c,fx+Math.cos(a)*9,fy+Math.sin(a)*9,7,"#E2709A")}
+  circle(c,fx,fy,5.5,"#FFD166");
+}
+
+// ---------- Speech envelope ----------
+function say(text){
+  speech.syl=[];let t=0;
+  for(const ch of text){
+    if("，,。.！!？?；;、".includes(ch)){speech.syl.push({ch,t,d:rnd(240,340),a:0});t+=speech.syl.at(-1).d;continue}
+    if(/\s/.test(ch))continue;
+    const d=rnd(150,225),a=rnd(.55,1);
+    speech.syl.push({ch,t,d,a,round:"哦喔呜唔好我小水哈呀".includes(ch)?.8:Math.random()<.25?.5:0});t+=d;
+  }
+  speech.active=true;speech.start=now;speech.text=text;setState("speak",true);
+}
+function speechLevel(){
+  if(!speech.active)return 0;
+  const t=now-speech.start;let shown="";
+  for(const s of speech.syl){
+    if(t<s.t)break;shown+=s.ch;
+    if(t<s.t+s.d){const p=(t-s.t)/s.d;speech.round=s.round||0;
+      $("subtitle").innerHTML=shown+`<span>${speech.text.slice(shown.length)}</span>`;
+      return s.a*(p<.3?p/.3:Math.max(0,1-(p-.3)/.7))}
+  }
+  const end=speech.syl.at(-1);
+  if(!end||t>end.t+end.d){speech.active=false;$("subtitle").textContent=speech.text;
+    setTimeout(()=>{if(state==="speak"&&!speech.active)setState("idle")},900)}
+  return 0;
+}
+
+// ---------- Microphone ----------
+function micOn(){return !!analyser}
+async function toggleMic(on){
+  if(!on){analyser=null;return}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});const ac=new AudioContext();analyser=ac.createAnalyser();analyser.fftSize=512;ac.createMediaStreamSource(s).connect(analyser);micData=new Float32Array(analyser.fftSize)}
+  catch(e){$("mic").checked=false;$("subtitle").textContent="没能打开麦克风，继续用模拟的声音"}
+}
+function readMic(){if(!analyser)return 0;analyser.getFloatTimeDomainData(micData);let s=0;for(const v of micData)s+=v*v;return Math.min(1,Math.sqrt(s/micData.length)*9)}
+
+// ---------- Pointer: gaze follow, and press-and-hold to pet ----------
+const cuteCv=$("cute");
+function pos(e){const r=cuteCv.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=((e.clientY-r.top)/r.height)*2-1}
+cuteCv.addEventListener("pointerenter",e=>{pointer.inside=true;pos(e)});
+cuteCv.addEventListener("pointerleave",()=>{pointer.inside=false;pointer.down=false});
+cuteCv.addEventListener("pointerdown",e=>{pointer.down=true;pointer.downAt=now;pos(e);cuteCv.setPointerCapture(e.pointerId)});
+cuteCv.addEventListener("pointerup",()=>{pointer.down=false});
+cuteCv.addEventListener("pointercancel",()=>{pointer.down=false});
+cuteCv.addEventListener("pointermove",pos);
+
+// ---------- Controls ----------
+const DOING={listen:"认真听你说",think:"歪着小脑袋在想",speak:"在说话",pet:"被摸头，超开心",sleepy:"眼皮打架啦"};
+const EMO_NAME=Object.fromEntries(EMOS);
+const emoBox=$("emos");
+for(const [key,name] of EMOS){const b=document.createElement("button");b.dataset.e=key;b.textContent=name;b.setAttribute("aria-pressed",key===emo);emoBox.append(b)}
+emoBox.onclick=e=>{const b=e.target.closest("button");if(!b)return;emo=b.dataset.e;C.winkUntil=0;
+  emoBox.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  if(state!=="speak")setState("idle")};
+function setState(s,keepSpeech){
+  if(s!==state){C.tgx=0;C.tgy=0;C.ttilt=0;C.nextIdle=now+600}
+  state=s;if(!keepSpeech&&s!=="speak")speech.active=false;
+  if(s==="speak"&&!speech.active&&!keepSpeech){say($("text").value);return}
+  document.querySelectorAll("#states button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));
+  if(s!=="speak")$("subtitle").textContent="";
+}
+$("states").onclick=e=>{const b=e.target.closest("button");if(b)setState(b.dataset.s)};
+$("b-say").onclick=()=>say($("text").value);
+$("text").onkeydown=e=>{if(e.key==="Enter")say($("text").value)};
+$("b-yawn").onclick=()=>{if(state!=="sleepy")setState("sleepy");C.yawn=now};
+$("b-wink").onclick=()=>{C.winkSide=Math.random()<.5?-1:1;C.winkUntil=now+520};
+$("cmp").onchange=e=>$("ref-fig").hidden=!e.target.checked;
+$("mic").onchange=e=>toggleMic(e.target.checked);
+
+function describe(){
+  if(petting())return DOING.pet;
+  if(DOING[state]&&state!=="speak")return DOING[state];
+  const face=emo==="neutral"?"":"，"+EMO_NAME[emo];
+  if(state==="speak")return DOING.speak+face;
+  return emo==="neutral"?"待机，"+C.doing:"待机"+face;
+}
+
+// ---------- Loop ----------
+let last=performance.now(),acc=0,fpsCount=0,fpsT=performance.now();
+function tick(ts){
+  const step=$("fps20").checked?50:0;
+  acc+=ts-last;last=ts;
+  if(acc>=step){
+    dt=Math.min(100,step||acc);acc=step?acc%step:0;now=ts-t0;frame++;
+    micLevel=readMic();
+    level=state==="speak"?(micOn()&&!speech.active?micLevel:speechLevel()):0;
+    drawCute();if(!$("ref-fig").hidden)drawOrig();
+    $("now-doing").textContent=describe();
+    fpsCount++;
+  }
+  if(ts-fpsT>1000){$("fps").textContent=`（现在 ${fpsCount} 帧）`;fpsCount=0;fpsT=ts}
+  requestAnimationFrame(tick);
+}
+scheduleBlink();scheduleOrigBlink();requestAnimationFrame(tick);
+</script>
+</body>
+</html>

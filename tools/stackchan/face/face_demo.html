@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小花表情 demo</title>
+<style>
+:root{--paper:#EEF1F5;--panel:#FFFFFF;--ink:#1D2733;--soft:#5B6878;--faint:#8D98A6;--line:#DCE2EA;--petal:#E2709A;--bezel:#2B3542;
+  --num:ui-rounded,"SF Pro Rounded","PingFang SC",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#121820;--panel:#1A222D;--ink:#E6EBF1;--soft:#A3AEBB;--faint:#6F7B89;--line:#2A3441;--petal:#EE86AB;--bezel:#46546A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "PingFang SC","Hiragino Sans GB",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 40px}
+h1{font-size:28px;margin:0;font-weight:600}
+.sub{color:var(--soft);margin:4px 0 24px}
+.stage{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+figure{margin:0;flex:1 1 420px;max-width:660px}
+figure.old{flex:1 1 300px;max-width:420px}
+.robot{background:#0B1016;border-radius:26px;padding:14px;box-shadow:inset 0 0 0 4px var(--bezel)}
+canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:10px;background:#000;image-rendering:auto}
+figcaption{margin-top:10px;color:var(--soft);font-size:13.5px}
+figcaption b{color:var(--ink);font-weight:600}
+.panel{background:var(--panel);border-radius:16px;padding:16px 18px;margin-top:26px}
+.panel h2{font-size:13px;font-weight:600;color:var(--soft);margin:0 0 10px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:inherit;border:0;border-radius:12px;padding:9px 15px;background:var(--paper);cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:var(--petal);color:#fff}
+button:focus-visible{outline:2px solid var(--petal);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:14px;color:var(--soft);font-size:14px}
+label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--petal)}
+.say{display:flex;gap:8px;margin-top:14px}
+.say input{flex:1;min-width:0;font:inherit;padding:9px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+.say input:focus{outline:0;border-color:var(--petal)}
+.sub-line{min-height:1.6em;margin-top:10px;font-size:17px;letter-spacing:.04em}
+.sub-line span{color:var(--faint)}
+.notes{columns:2 300px;column-gap:28px;color:var(--soft);font-size:14px;margin:0;padding-left:18px}
+.notes li{margin:0 0 6px;break-inside:avoid}
+.fps{font-family:var(--num);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+  <h1>小花的新表情</h1>
+  <p class="sub">左边是新设计，右边是小花现在的样子。画面按小花屏幕的 320×240 绘制，默认和它一样每秒 20 帧。</p>
+
+  <div class="stage">
+    <figure>
+      <div class="robot"><canvas id="new" width="640" height="480" aria-label="新版表情"></canvas></div>
+      <figcaption><b>新版</b>：<span id="now-doing">待机，四处看看</span></figcaption>
+    </figure>
+    <figure class="old" id="old-fig">
+      <div class="robot"><canvas id="old" width="640" height="480" aria-label="现在的表情"></canvas></div>
+      <figcaption><b>现在</b>：同样的状态下，小花固件里的画法</figcaption>
+    </figure>
+  </div>
+
+  <section class="panel" aria-labelledby="h-state">
+    <h2 id="h-state">切换状态</h2>
+    <div class="seg" id="states">
+      <button data-s="idle" aria-pressed="true">待机</button>
+      <button data-s="listen">在听</button>
+      <button data-s="think">思考</button>
+      <button data-s="speak">说话</button>
+      <button data-s="pet">被摸头</button>
+      <button data-s="sleepy">犯困</button>
+    </div>
+    <div class="say">
+      <input id="text" value="你好呀，我是小花。今天也要记得喝水哦！" aria-label="让小花说的话">
+      <button id="b-say">让它说这句</button>
+    </div>
+    <div class="sub-line" id="subtitle" aria-live="polite"></div>
+    <div class="row">
+      <label><input type="checkbox" id="fps20" checked> 按小花的 20 帧播放 <span class="fps" id="fps"></span></label>
+      <label><input type="checkbox" id="cmp" checked> 显示现在的样子</label>
+      <label><input type="checkbox" id="mic"> 用电脑麦克风驱动"在听"和嘴型</label>
+      <button id="b-yawn">打个哈欠</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-notes">
+    <h2 id="h-notes">改了什么</h2>
+    <ul class="notes">
+      <li>眼睛从半径 8 像素的圆点改成 28×42 的胶囊，表情空间大很多。</li>
+      <li>眨眼分 5 帧闭合再睁开，偶尔连眨两下；原来是一帧闭、一帧开。</li>
+      <li>黑眼珠跟着视线在眼睛里移动；待机时每 0.7 到 1.8 秒换一个地方看，不会盯着一处，偶尔歪头。</li>
+      <li>说话时嘴型跟着每个字的音节一张一合，快张慢合；原来每 50 毫秒随机跳一次。嘴张大时露出粉色舌头。</li>
+      <li>在听：眼睛稍微睁大，右边的声波随声音大小起伏。</li>
+      <li>思考：视线往右上看，三个点依次出现。</li>
+      <li>被摸头：眯成 ^^ 眼，腮红加深。犯困：眼皮下垂、呼吸变慢，可以打哈欠。</li>
+      <li>常驻一点腮红，头上一朵小花发卡，跟着呼吸轻轻晃。</li>
+      <li>只用了圆、圆角矩形、弧线、直线和半透明，这些小花的 LVGL 都能画，可以原样搬进固件。</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+const W=320,H=240;
+const PINK="#E2709A",WHITE="#FFFFFF",BG="#000000",YELLOW="#FFD166";
+const $=id=>document.getElementById(id);
+
+function setup(cv){const c=cv.getContext("2d");c.setTransform(cv.width/W,0,0,cv.height/H,0,0);return c}
+const nc=setup($("new")),oc=setup($("old"));
+
+// LVGL-friendly primitives.
+function circle(c,x,y,r,col,a=1){c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.arc(x,y,Math.max(0,r),0,Math.PI*2);c.fill();c.globalAlpha=1}
+function rrect(c,x,y,w,h,r,col,a=1){if(w<=0||h<=0)return;c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,Math.min(r,w/2,h/2));c.fill();c.globalAlpha=1}
+function arc(c,x,y,r,a0,a1,w,col,a=1){c.globalAlpha=a;c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.arc(x,y,r,a0*Math.PI/180,a1*Math.PI/180);c.stroke();c.globalAlpha=1}
+function line(c,x1,y1,x2,y2,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
+const lerp=(a,b,k)=>a+(b-a)*k, rnd=(a,b)=>a+Math.random()*(b-a);
+
+// ---------- Shared state ----------
+let state="idle", t0=performance.now(), now=0, frame=0;
+const speech={active:false,syl:[],i:0,start:0,text:""};
+let level=0, micLevel=0, analyser=null, micData=null;
+
+// ---------- New face ----------
+const F={gx:0,gy:0,tgx:0,tgy:0,eyeH:42,blink:1,blinkPhase:-1,nextBlink:1500,double:false,
+  tilt:0,ttilt:0,happy:0,lid:0,blush:.28,mouth:0,round:0,nextIdle:600,doing:"四处看看",
+  yawn:-1,think:0};
+
+function scheduleBlink(){F.nextBlink=now+rnd(2400,5200);F.double=Math.random()<.22}
+
+function idleBehavior(){
+  if(now<F.nextIdle)return;
+  // Next glance: pick a spot clearly away from the current one.
+  let x,y;do{x=rnd(-1,1);y=rnd(-.7,.6)}while(Math.hypot(x-F.tgx,y-F.tgy)<.7);
+  if(Math.random()<.25){x*=.25;y*=.25;F.doing="看看你"}else F.doing=x<0?"往左看看":"往右看看";
+  F.tgx=x;F.tgy=y;
+  const r=Math.random();
+  if(r<.12){F.ttilt=x<0?-1:1;F.doing="歪头看看"}else F.ttilt=0;
+  if(r>.9)F.blinkPhase=0;
+  F.nextIdle=now+rnd(700,1800);
+}
+
+function updateNew(){
+  const breath=Math.sin(now/((state==="sleepy")?1100:640))*(state==="sleepy"?3:2);
+  // Targets per state.
+  let eyeH=42,happy=0,lid=0,blush=.28;
+  if(state==="idle")idleBehavior();
+  if(state==="listen"){eyeH=46;F.tgx=lerp(F.tgx,0,.2);F.tgy=-.15;F.ttilt=0}
+  if(state==="think"){F.tgx=.65;F.tgy=-.85;F.ttilt=.6;eyeH=40}
+  if(state==="speak"){F.tgx=Math.sin(now/1700)*.18;F.tgy=Math.sin(now/2300)*.12;F.ttilt=0}
+  if(state==="pet"){happy=1;blush=.62;F.tgx=0;F.tgy=0;F.ttilt=Math.sin(now/420)*.6}
+  if(state==="sleepy"){lid=.62;F.tgy=.35;F.tgx=lerp(F.tgx,0,.05);F.ttilt=0}
+  if(F.yawn>=0){const p=(now-F.yawn)/2200;if(p>=1)F.yawn=-1;else{const k=Math.sin(Math.min(1,p)*Math.PI);lid=Math.max(lid,.85*k);}}
+
+  // Easing (per 20 fps frame; scaled for 60 fps).
+  const k=dt/50;
+  F.gx=lerp(F.gx,F.tgx,Math.min(1,.38*k));F.gy=lerp(F.gy,F.tgy,Math.min(1,.38*k));
+  F.tilt=lerp(F.tilt,F.ttilt,Math.min(1,.2*k));F.happy=lerp(F.happy,happy,Math.min(1,.35*k));
+  F.lid=lerp(F.lid,lid,Math.min(1,.18*k));F.blush=lerp(F.blush,blush,Math.min(1,.2*k));F.eyeH=lerp(F.eyeH,eyeH,Math.min(1,.3*k));
+
+  // Blink: 5 frames close, 4 open (no blink while happy-squinting).
+  if(F.blinkPhase<0&&now>F.nextBlink&&F.happy<.5&&F.yawn<0){F.blinkPhase=0}
+  if(F.blinkPhase>=0){
+    const seq=[.65,.3,.08,0,.08,.35,.7,1];
+    F.blinkPhase+=k;const i=Math.floor(F.blinkPhase);
+    if(i>=seq.length){F.blink=1;F.blinkPhase=-1;if(F.double){F.double=false;F.nextBlink=now+120}else scheduleBlink()}
+    else F.blink=seq[i];
+  }
+
+  // Mouth from the speech envelope (or the mic): fast open, slower close.
+  let target=0,round=0;
+  if(state==="speak"){target=level;round=speech.round||0}
+  if(F.yawn>=0){const p=(now-F.yawn)/2200;target=Math.max(target,Math.sin(Math.min(1,p)*Math.PI)*1.15);round=.7}
+  F.mouth=lerp(F.mouth,target,Math.min(1,(target>F.mouth?.6:.28)*k));F.round=lerp(F.round,round,Math.min(1,.3*k));
+  if(state==="think")F.think+=dt;
+  return breath;
+}
+
+function drawNew(){
+  const c=nc,breath=updateNew();
+  c.fillStyle=BG;c.fillRect(0,0,W,H);
+  const bob=state==="speak"?-level*2.5:0;
+  const baseY=102+breath+bob;
+
+  // Blush.
+  circle(c,82,146+breath,15,PINK,F.blush);circle(c,238,146+breath,15,PINK,F.blush);
+
+  // Eyes.
+  for(const side of[-1,1]){
+    const ex=160+side*62+F.gx*12, tiltY=F.tilt*side*-5;
+    const ey=baseY+F.gy*8+tiltY;
+    const fullH=F.eyeH, w=28;
+    let h=fullH*F.blink*(1-F.lid*.78);
+    if(F.happy>.5){
+      arc(c,ex,ey+8,14,205,335,7,WHITE);  // ^^
+    }else{
+      h=Math.max(5,h);
+      const bottom=ey+fullH/2;              // Lids come down from the top.
+      const y=F.lid>.05?bottom-h:ey-h/2;
+      rrect(c,ex-w/2,y,w,h,14,WHITE);
+      if(h>14){                              // Black pupil follows the gaze, kept inside the eye.
+        const pr=Math.min(6,h/2-3), cyE=y+h/2;
+        const px=ex+F.gx*(w/2-pr-3), py=cyE+F.gy*Math.max(0,h/2-pr-4);
+        circle(c,px,py,pr,BG);
+        circle(c,px+pr*.35,py-pr*.4,1.6,WHITE,.9);  // Tiny glint on the pupil.
+      }
+    }
+  }
+
+  // Mouth.
+  const mx=160+F.gx*4, my=172+breath*.8+bob*.5;
+  if(state==="think"){
+    line(c,mx-2,my,mx+16,my-2,4,WHITE);
+    for(let i=0;i<3;i++){const on=Math.floor(F.think/320)%4>i;circle(c,236+i*14,58+breath,4.5,WHITE,on?1:.18)}
+  }else if(F.mouth>.06){
+    const m=Math.min(1.2,F.mouth),r=F.round;
+    const mw=lerp(30,20,r)+m*6, mh=4+m*28;
+    rrect(c,mx-mw/2,my-mh/2,mw,mh,12,WHITE);
+    if(mh>16)rrect(c,mx-mw/2+4,my-mh/2+3,mw-8,mh-6,10,BG);  // Inside of the mouth.
+    if(mh>20)circle(c,mx,my+mh/2-7,Math.min(8,mw/2-5),PINK);   // Tongue.
+  }else if(state==="sleepy"){
+    circle(c,mx,my+2,4.5,WHITE);
+  }else{
+    const s=state==="listen"?9:state==="pet"?15:12;
+    arc(c,mx,my-6,s,30,150,4,WHITE);  // Small smile.
+  }
+
+  // Listening waves.
+  if(state==="listen"){
+    const lv=micOn()?micLevel:(.35+.35*Math.sin(now/260)+.2*Math.sin(now/90));
+    for(let i=0;i<3;i++){arc(c,286,102,12+i*9,-40,40,3,WHITE,Math.max(.12,Math.min(1,lv*1.6-i*.3)))}
+  }
+  // Sleepy z.
+  if(state==="sleepy"&&F.yawn<0){const p=(now/1600)%1;c.globalAlpha=1-p;c.fillStyle=WHITE;c.font="600 16px ui-rounded,system-ui";c.fillText("z",250+p*10,62-p*16);c.globalAlpha=1}
+  // Petting hearts.
+  if(state==="pet"){const p=(now/1400)%1;heart(c,254+p*6,74-p*22,6,PINK,1-p)}
+
+  // Flower hair clip, swaying with the breath.
+  const fx=52,fy=36+breath*.6,sw=Math.sin(now/900)*1.5;
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2+sw*.08;circle(c,fx+Math.cos(a)*9,fy+Math.sin(a)*9,7,PINK)}
+  circle(c,fx,fy,5.5,YELLOW);
+}
+function heart(c,x,y,s,col,a){circle(c,x-s*.5,y,s*.62,col,a);circle(c,x+s*.5,y,s*.62,col,a);c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.moveTo(x-s*1.05,y+s*.2);c.lineTo(x+s*1.05,y+s*.2);c.lineTo(x,y+s*1.25);c.fill();c.globalAlpha=1}
+
+// ---------- Current firmware face (replica of LvglAvatar) ----------
+const O={blinkOpen:1,closed:false,nextBlink:3000,gh:0,gv:0,lastSac:0,mouth:0};
+function drawOld(){
+  const c=oc;c.fillStyle=BG;c.fillRect(0,0,W,H);
+  const breath=Math.sin((frame%100)*2*Math.PI/100);
+  if(now>=O.nextBlink){if(O.closed){O.blinkOpen=1;O.nextBlink=now+2500+Math.random()*2000;O.closed=false}else{O.blinkOpen=0;O.nextBlink=now+150+Math.random()*200;O.closed=true}}
+  if(now-O.lastSac>1500){O.gh=Math.round(Math.random()*20-10)/10;O.gv=Math.round(Math.random()*20-10)/10;O.lastSac=now}
+  const speaking=state==="speak"&&speech.active;
+  O.mouth=speaking?.2+Math.random()*.8:0;
+  const ox=Math.trunc(O.gh*3),oy=Math.trunc(O.gv*3);
+  for(const left of[false,true]){
+    const cx=left?230:90,cy=(left?96:93)+Math.trunc(breath*3);
+    if(state==="sleepy"){left?line(c,cx-8+ox,cy-2+oy,cx+8+ox,cy+2+oy,4,WHITE):line(c,cx-8+ox,cy+2+oy,cx+8+ox,cy-2+oy,4,WHITE);continue}
+    if(O.blinkOpen>0){circle(c,cx+ox,cy+oy,8,WHITE);
+      if(state==="pet"){circle(c,cx+ox,cy+oy,10,BG);arc(c,cx+ox,cy+oy+8,8,180,360,3,WHITE)}}
+    else rrect(c,cx-8+ox,cy-2+oy,16,4,0,WHITE);
+  }
+  const cx=163,cy=148+Math.trunc(breath*3),yo=Math.trunc(breath*2);
+  if(state==="think"){line(c,cx-15,cy+yo,cx+15,cy+yo,3,WHITE);return}
+  const h=4+Math.trunc(56*O.mouth),w=50+Math.trunc(40*(1-O.mouth));
+  rrect(c,cx-w/2,cy+yo-h/2,w,h,Math.trunc(O.mouth*10),WHITE);
+}
+
+// ---------- Speech envelope from text ----------
+function say(text){
+  speech.syl=[];let t=0;
+  for(const ch of text){
+    if("，,。.！!？?；;、".includes(ch)){speech.syl.push({ch,t,d:rnd(240,340),a:0});t+=speech.syl.at(-1).d;continue}
+    if(/\s/.test(ch))continue;
+    const d=rnd(150,230),a=rnd(.55,1);speech.syl.push({ch,t,d,a,round:"哦喔呜唔好我小水哈呀".includes(ch)?.8:Math.random()<.25?.5:0});t+=d;
+  }
+  speech.active=true;speech.start=now;speech.text=text;setState("speak",true);
+}
+function speechLevel(){
+  if(!speech.active)return 0;
+  const t=now-speech.start;let shown="";
+  for(const s of speech.syl){
+    if(t<s.t)break;shown+=s.ch;
+    if(t<s.t+s.d){const p=(t-s.t)/s.d;speech.round=s.round||0;
+      $("subtitle").innerHTML=shown+`<span>${speech.text.slice(shown.length)}</span>`;
+      return s.a*(p<.3?p/.3:Math.max(0,1-(p-.3)/.7))}
+  }
+  if(t>(speech.syl.at(-1)?.t||0)+(speech.syl.at(-1)?.d||0)){speech.active=false;$("subtitle").textContent=speech.text;setTimeout(()=>{if(state==="speak"&&!speech.active)setState("idle")},900)}
+  return 0;
+}
+
+// ---------- Microphone (optional) ----------
+function micOn(){return !!analyser}
+async function toggleMic(on){
+  if(!on){analyser=null;return}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});const ac=new AudioContext();analyser=ac.createAnalyser();analyser.fftSize=512;ac.createMediaStreamSource(s).connect(analyser);micData=new Float32Array(analyser.fftSize)}
+  catch(e){$("mic").checked=false;$("subtitle").textContent="没能打开麦克风，"+"可以继续用模拟的声音"}
+}
+function readMic(){if(!analyser)return 0;analyser.getFloatTimeDomainData(micData);let s=0;for(const v of micData)s+=v*v;return Math.min(1,Math.sqrt(s/micData.length)*9)}
+
+// ---------- Controls ----------
+const DOING={idle:null,listen:"在听你说",think:"在想怎么回答",speak:"在说话",pet:"被摸头，很开心",sleepy:"有点困"};
+function setState(s,keepSpeech){
+  if(s!==state){F.tgx=0;F.tgy=0;F.ttilt=0;F.nextIdle=now+600}
+  state=s;if(!keepSpeech&&s!=="speak"){speech.active=false}
+  if(s==="speak"&&!speech.active&&!keepSpeech){say($("text").value);return}
+  document.querySelectorAll("#states button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s));
+  if(s!=="speak")$("subtitle").textContent="";
+}
+$("states").onclick=e=>{const b=e.target.closest("button");if(b)setState(b.dataset.s)};
+$("b-say").onclick=()=>say($("text").value);
+$("text").onkeydown=e=>{if(e.key==="Enter")say($("text").value)};
+$("b-yawn").onclick=()=>{if(state!=="sleepy")setState("sleepy");F.yawn=now};
+$("cmp").onchange=e=>$("old-fig").hidden=!e.target.checked;
+$("mic").onchange=e=>toggleMic(e.target.checked);
+
+// ---------- Loop ----------
+let last=performance.now(),dt=50,acc=0,fpsCount=0,fpsT=performance.now();
+function tick(ts){
+  const step=$("fps20").checked?50:0;
+  acc+=ts-last;last=ts;
+  if(acc>=step){
+    dt=Math.min(100,step||acc);acc=step?acc%step:0;now=ts-t0;frame++;
+    micLevel=readMic();
+    level=state==="speak"?(micOn()&&!speech.active?micLevel:speechLevel()):0;
+    drawNew();if(!$("old-fig").hidden)drawOld();
+    $("now-doing").textContent=DOING[state]||("待机，"+F.doing);
+    fpsCount++;
+  }
+  if(ts-fpsT>1000){$("fps").textContent=`（现在 ${fpsCount} 帧）`;fpsCount=0;fpsT=ts}
+  requestAnimationFrame(tick);
+}
+scheduleBlink();requestAnimationFrame(tick);
+</script>
+</body>
+</html>

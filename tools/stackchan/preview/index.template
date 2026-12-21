@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小花 · StackChan 屏幕预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e4e8f1;color:#172239;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{width:min(1120px,92%);margin:auto;padding-block:clamp(16px,3vh,42px)}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:0 6px 22px;border-bottom:1px solid #bcc6d7}header strong{font:900 23px Avenir Next,sans-serif;letter-spacing:-1px}header span,footer,.tiny{font:13px Menlo,monospace;color:#43516b}
+section{display:grid;grid-template-columns:1.1fr 1fr;gap:7%;align-items:center;padding:24px 1%}figure{margin:0;display:flex;align-items:center;flex-direction:column}
+.case{width:min(94%,448px);aspect-ratio:1;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(143deg,#22232a,#070809 54%);border-radius:11%;border:10px solid #fbfbf9;box-shadow:inset 0 0 0 2px #56575c,0 4px #b0b7c2,0 22px 38px #16234538}
+.case:after{content:"";position:absolute;bottom:6%;height:4%;aspect-ratio:1;border-radius:50%;background:#161923;border:2px solid #b47929;box-shadow:inset 1px 2px 4px #030408}
+#lcd{width:92%;height:auto;display:block;image-rendering:pixelated}figure.small #lcd{width:min(320px,92%)}
+.stand{height:31px;width:50%;background:linear-gradient(90deg,#282c37,#646671 30%,#343743 90%);border-radius:0 0 8px 8px}.base{width:68%;height:17px;background:#474953;border-radius:9px 9px 5px 5px;box-shadow:0 8px 14px #0d172e44}
+figcaption{display:flex;gap:14px;align-items:center;margin-top:28px;font-size:13px;color:#43516b}.diodes{display:grid;grid-template-columns:repeat(6,9px);gap:4px;background:#1e2739;padding:7px 10px;border-radius:10px}.diodes i{width:9px;height:9px;border-radius:50%;background:var(--glow);box-shadow:0 0 6px var(--glow)}
+h1{font-size:clamp(27px,3vw,41px);margin:0 0 9px;font-weight:730;letter-spacing:-1px}
+p{margin:0;line-height:1.7;font-size:15px;color:#43516b}h2{font-size:14px;color:#4b5a78;margin:17px 0 9px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+button{appearance:none;cursor:pointer;color:#19273e;border:1px solid #c7cfde;border-radius:12px;font-family:inherit;font-size:15px;font-weight:550;padding:11px 4px;background:#f9fafc;box-shadow:0 3px #c7ced9;transition:background .15s,transform .15s}
+button:hover{background:#fff;transform:translateY(-1px)}button[aria-pressed=true]{background:#244398;color:white;box-shadow:0 2px #1b326f;border-color:#244398}button:focus-visible{outline:3px solid #4976f2;outline-offset:4px}
+aside{margin-top:22px;border-left:4px solid #244398;padding-left:15px;min-height:95px}aside b{display:block;margin:0 0 5px;font-size:18px}footer{border-top:1px solid #bcc6d7;padding:18px 4px;line-height:1.7}
+.link{font-size:13px;border:0;background:none;box-shadow:none;padding:5px;color:#244398;text-decoration:underline;text-underline-offset:3px}
+#quota>button:last-child{grid-column:1/-1;padding:7px 4px} @media(max-width:800px){main{width:min(94%,520px);padding:15px 0}section{display:flex;flex-direction:column;padding:16px 0;gap:21px}figure{width:100%}.case{width:min(82%,340px);border-width:7px}.stand{height:17px;width:35%}.base{height:12px;width:54%}figcaption{margin-top:15px}header{padding-bottom:12px}header strong{font-size:18px}header span{font-size:11px}h2{margin-top:15px}button{font-size:14px;padding:11px 2px}aside{margin:18px 0 0}article{width:100%}#size{display:none}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+<main><header><strong>StackChan / 小花</strong><span>固件 2.2.7　·　离线预览</span></header>
+<section><figure><div class="case"><img id="lcd" width="320" height="240" alt=""></div><div class="stand"></div><div class="base"></div>
+<figcaption><div class="diodes" aria-hidden="true"></div><span id="lamp"></span><button class="link" id="size">原始像素</button></figcaption></figure>
+<article><h1>小花的 AI 看板</h1><p>点选场景查看模拟数据和自动灯色。实机待机时静止按住 0.65 到 1.25 秒翻页，1.8 到 3.5 秒隐藏或恢复看板。</p>
+<h2 class="line">剩余额度 <button id="tour" class="link">自动轮播</button></h2><div class="grid" id="quota"></div><h2>AI 任务</h2><div class="grid" id="task"></div><h2>小智表情</h2><div class="grid" id="face"></div>
+<aside aria-live="polite"><b id="title"></b><p id="copy"></p></aside>
+</article></section><footer><span>320 × 240　·　LVGL 离线渲染　·　灯色示意</span><span>不读取会话，不连接设备</span></footer></main>
+<script>
+const screens=__SCREENS__;
+const scenes=[
+['five','5 小时','ffd568','黄色','5 小时额度还剩多少','进度条表示剩余比例，右侧是距重置的时间。当前页最低为 18%，所以机身亮黄灯。'],
+['week','每周','ff914d','橙色','一眼看完本周余额','每家都有独立的重置时刻。4d 09:54:02 表示还要等 4 天 9 小时 54 分 2 秒。'],
+['low','即将用尽','ff616e','红色','Claude 额度已用完','0% 会触发红灯。倒计时结束后等客户端返回新额度，不会自动跳到满格。'],
+['claude','Claude','73baff','蓝色','Claude Code 的两档额度','来自 Claude Code 的状态栏数据。5 小时和每周额度分别计算，普通聊天窗口不会提供这些数据。'],
+['codex','Codex','73baff','蓝色','Codex 的两档额度','Mac 通过 Codex 自带接口读取账户用量。数字表示剩余额度，与项目完成度无关。'],
+['antigravity','Antigravity','ff914d','橙色','Antigravity 的模型组','展示同一个模型组的两个限额。可在 Mac 端指定要看的模型组，避免把不同模型组的额度混在一起。'],
+['missing','部分未知','73baff','蓝色','只有 Codex 返回了数据','横线代表暂时没有有效数据。额度和时间独立显示，未知值不会触发低额度提醒。'],
+['thinking','思考','70baff','蓝色','Codex 正在思考','只收到开始事件时显示思考。右侧是本轮已用时间，其他两个应用保持空闲。'],
+['work','多任务','70baff','蓝色','三个应用，四个会话','Claude 的 x2 表示两个会话仍在运行。这一行只显示其中一个会话的阶段和耗时。'],
+['approval','等待授权','ffbb44','橙色','Codex 等你确认','小花露出疑问表情，灯色变为橙色。请回到 Mac 查看具体请求，触摸屏幕不会批准操作。'],
+['tools','工具报错','ff646d','红色','工具报错，任务还在继续','Claude 的某次工具调用失败，后续仍可能恢复。Codex 的 1h00 表示已运行一小时。'],
+['error','任务出错','ff646d','红色','一个回合因错误停止','Claude 报错，Codex 还在思考，Antigravity 这轮已经结束。红灯提示你回到电脑查看原因。'],
+['finished','回合结束','64decd','青绿色','结束与中断分开显示','普通结束不代表测试通过。每条结束状态保留 20 秒，全部空闲后，任务面板收起。'],
+['neutral','日常待机','3c230a','暖色','小智继续待命','进入对话或连续 5 秒没有心跳，面板自动收起。原有唤醒词是「你好小花」。'],
+['loving','爱心眼','ff0064','粉色','小智的喜爱表情','这是小智原有的情绪示例。进入对话时任务面板会让出屏幕，回到待机后再恢复。'],
+['sleepy','休眠','333744','灯灭','小智进入省电状态','开启省电且空闲 60 秒后，背光调到 10%，灯环熄灭，暂停扫视。额度刷新不会唤醒小花。此处仅展示表情。']];
+const el=id=>document.getElementById(id);
+const lamps=document.querySelector('.diodes');lamps.innerHTML='<i></i>'.repeat(12);
+const buttons=scenes.map(([id,label,color,lamp,title,copy],i)=>{
+ const b=document.createElement('button');b.textContent=label;el(i<7?'quota':i<13?'task':'face').appendChild(b);
+ b.addEventListener('click',e=>{if(e.isTrusted && timer!==null)el('tour').click()});
+ b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));el('lcd').src=screens[id];el('lcd').alt=title;el('lamp').textContent='机身灯 · '+lamp;lamps.style.setProperty('--glow','#'+color);el('title').textContent=title;el('copy').textContent=copy};
+ return b;
+});
+let timer=null;
+buttons[0].click();
+el('tour').onclick=()=>{
+ if(timer!==null){clearInterval(timer);timer=null;el('tour').textContent='自动轮播';return}
+ const order=[0,1,3,4,5,13];let i=0;buttons[0].click();
+ el('tour').textContent='暂停轮播';
+ timer=setInterval(()=>{i=(i+1)%order.length;buttons[order[i]].click()},8000);
+};
+el('size').onclick=()=>{let small=document.querySelector('figure').classList.toggle('small');el('size').textContent=small?'放大预览':'原始像素'};
+</script></html>
